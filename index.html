@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Talks — Classroom Mental Math Projector</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp math alignment -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            math: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            chalkboard: '#0f172a',
+            canvas: '#faf9f6',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth slide transitions and custom scrollbar */
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .slide-animate {
+      animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Custom scrollbar for drawers/modals */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- TOP NAVIGATION BAR (Classroom Control Header) -->
+  <header id="top-header" class="bg-slate-900 text-white shadow-md z-20 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand & Week Dropdown Selector -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2.5 pr-2">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center font-bold text-lg shadow-inner text-white">
+            ÷
+          </div>
+          <div class="hidden sm:block">
+            <h1 class="text-sm font-bold tracking-tight text-white leading-none">Number Talks</h1>
+            <span class="text-[11px] text-slate-400 font-medium">10-Min Mental Math</span>
+          </div>
+        </div>
+
+        <!-- Week Dropdown -->
+        <div class="relative">
+          <label for="week-select" class="sr-only">Select Week</label>
+          <select id="week-select" onchange="selectWeek(this.value)"
+            class="appearance-none bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm rounded-xl pl-3.5 pr-9 py-2.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition cursor-pointer max-w-[240px] sm:max-w-xs truncate">
+            <!-- Populated dynamically -->
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Add Lesson / Week Button -->
+        <button onclick="openGeneratorModal()"
+          class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Lesson / Standard</span>
+        </button>
+      </div>
+
+      <!-- Right Controls: Edit Week, Delete Week, Timer Toggle, Teacher Notes, Fullscreen -->
+      <div class="flex items-center gap-2">
+        <!-- Edit / Manage Current Week -->
+        <button onclick="openEditWeekModal()" title="Edit Current Week & Prompts"
+          class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span class="hidden md:inline">Edit</span>
+        </button>
+
+        <!-- Delete Current Week (Direct Button with Inline Confirmation) -->
+        <button onclick="requestDeleteCurrentWeek()" title="Delete Current Week"
+          class="p-2.5 rounded-xl bg-slate-800 hover:bg-rose-950/80 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+
+        <!-- 10-Min Routine Timer Widget -->
+        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 gap-2">
+          <button onclick="toggleTimer()" id="timer-toggle-btn" title="Start/Pause 10-Minute Routine Timer"
+            class="flex items-center gap-1.5 text-sm font-mono font-bold text-emerald-400 hover:text-emerald-300 transition cursor-pointer">
+            <svg id="timer-play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+            </svg>
+            <svg id="timer-pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            <span id="timer-display">10:00</span>
+          </button>
+          <button onclick="resetTimer()" title="Reset Timer to 10:00"
+            class="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Teacher Notes Toggle (Hidden by default for projector safety) -->
+        <button onclick="toggleTeacherNotes()" id="notes-toggle-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span class="hidden md:inline" id="notes-toggle-label">Teacher Notes</span>
+        </button>
+
+        <!-- Light / Dark Projector Board Toggle -->
+        <button onclick="toggleBoardTheme()" id="theme-toggle-btn" title="Switch Projector Board Light/Dark Theme"
+          class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer">
+          <svg id="theme-moon-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg id="theme-sun-icon" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+
+        <!-- Fullscreen Projector Toggle -->
+        <button onclick="toggleFullscreen()" title="Toggle Fullscreen Projector Mode"
+          class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- DAY SELECTOR BAR -->
+    <div class="bg-slate-800/90 border-t border-slate-700/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- Dynamic Day Tabs -->
+        <div id="day-tabs" class="flex flex-wrap items-center gap-1.5" role="tablist">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Routine Phase Indicator Pill -->
+        <div class="hidden lg:flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-700/60">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="routine-phase-text" class="font-medium">No pencils needed — Silent thumb when ready</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN PROJECTOR STAGE -->
+  <main class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 gap-4">
+    
+    <!-- Projector Board Card -->
+    <div id="projector-board" class="flex-1 bg-canvas border-2 border-slate-200/90 rounded-3xl shadow-xl flex flex-col justify-between overflow-hidden relative min-h-[420px] sm:min-h-[500px] transition-colors duration-200">
+      
+      <!-- Top Slide Metadata Bar -->
+      <div id="projector-top-bar" class="px-6 sm:px-10 pt-5 sm:pt-7 pb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60">
+        <div class="flex items-center gap-2.5">
+          <span id="day-badge" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs sm:text-sm tracking-wide uppercase">
+            Day 1
+          </span>
+          <h2 id="day-title" class="text-base sm:text-xl font-bold text-slate-700">
+            Place Value Shifts
+          </h2>
+        </div>
+
+        <!-- Step Counter Badge & Reset -->
+        <div class="flex items-center gap-2.5">
+          <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-100/80 text-emerald-800">
+            Low-Floor Mental Math
+          </span>
+  <!-- MODAL 1: ADD NEW LESSON / GENERATE WEEK FROM ANY STANDARD -->
+  <div id="generator-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 slide-animate">
+      <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-lg font-bold">Enter Standard & Generate Number Talks</h3>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 flex items-center gap-1.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Auto-builds 1–5 days of easy mental math below grade level</span>
+          </p>
+        </div>
+        <button onclick="closeGeneratorModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="generator-form" onsubmit="handleGenerateWeek(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <!-- Info Banner -->
+        <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+          <strong>How it works:</strong> Type your classroom standard or skill (e.g., <em>"5.NBT.7 Dividing decimals"</em>, <em>"Adding fractions with unlike denominators"</em>, <em>"6.RP.3 Unit rates & percents"</em>, or <em>"One-step equations"</em>) and pick how many days you need.
+        </div>
+
+        <!-- Primary Standard / Lesson Input -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Standard or Skill You Are Teaching Next</label>
+          <input type="text" id="gen-standard-input" required oninput="onStandardInputChange()"
+            placeholder="e.g., 5.NBT.7 Dividing decimals, Adding unlike fractions, 6.RP.3 Ratios..."
+            class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-semibold bg-indigo-50/30" />
+          <div id="detected-skill-badge" class="mt-1.5 flex items-center gap-1.5 text-xs text-indigo-700 font-semibold">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">Auto-Match:</span>
+            <span id="detected-skill-label">Dividing Decimals (Intro & Place Value)</span>
+          </div>
+        </div>
+
+        <!-- Quick Standard Chips (One-Click Fill) -->
+        <div>
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Or Tap a Quick Standard Preset:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="applyQuickStandard('5.NBT.7 Dividing Decimals by Decimals', 'dividing-decimals-advanced')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Dividing Decimals
+            </button>
+            <button type="button" onclick="applyQuickStandard('5.NBT.7 Multiplying Decimals', 'multiplying-decimals')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Multiplying Decimals
+            </button>
+            <button type="button" onclick="applyQuickStandard('5.NF.1 Adding & Subtracting Fractions', 'adding-subtracting-fractions')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Adding/Sub Fractions
+            </button>
+            <button type="button" onclick="applyQuickStandard('6.NS.1 Dividing Fractions', 'dividing-fractions')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Dividing Fractions
+            </button>
+            <button type="button" onclick="applyQuickStandard('6.RP.3 Ratios, Unit Rates & Percents', 'ratios-percentages')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Ratios & Percents
+            </button>
+            <button type="button" onclick="applyQuickStandard('6.EE.7 Solving One-Step Equations', 'equations-expressions')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Equations & Expressions
+            </button>
+            <button type="button" onclick="applyQuickStandard('5.OA.1 Order of Operations', 'order-of-operations')"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold transition cursor-pointer">
+              Order of Operations
+            </button>
+          </div>
+        </div>
+
+        <!-- Week Name -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Dropdown Label for This Week</label>
+          <input type="text" id="gen-week-name" required placeholder="e.g., Week 2: 5.NBT.7 Dividing Decimals"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium" />
+        </div>
+
+        <!-- Number of Days Selector -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">How Many Days of Number Talks Do You Need?</label>
+          <div class="grid grid-cols-5 gap-2" id="days-count-selector">
+            <button type="button" onclick="setDayCount(1)" data-days="1" class="day-count-btn py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm hover:border-indigo-400 transition cursor-pointer">1 Day</button>
+            <button type="button" onclick="setDayCount(2)" data-days="2" class="day-count-btn py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm hover:border-indigo-400 transition cursor-pointer">2 Days</button>
+            <button type="button" onclick="setDayCount(3)" data-days="3" class="day-count-btn py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm hover:border-indigo-400 transition cursor-pointer">3 Days</button>
+            <button type="button" onclick="setDayCount(4)" data-days="4" class="day-count-btn py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm hover:border-indigo-400 transition cursor-pointer">4 Days</button>
+            <button type="button" onclick="setDayCount(5)" data-days="5" class="day-count-btn py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm transition cursor-pointer">5 Days</button>
+          </div>
+          <input type="hidden" id="gen-day-count" value="5" />
+        </div>
+
+        <!-- Optional Custom Seed Prompts -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Optional: Custom Problems (Comma-Separated)</label>
+          <input type="text" id="gen-custom-prompts" placeholder="Leave blank to auto-generate, or type e.g.: 0.4 ÷ 2, 0.8 ÷ 2, 1.2 ÷ 2"
+            class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-xs" />
+        </div>
+
+        <!-- Scaffold Level -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mental-Math Scaffold Level</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="complexity" value="foundational" class="peer sr-only" />
+              <div class="text-center py-2 px-3 rounded-xl border border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 text-xs font-semibold transition">
+                Extra Gentle
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="complexity" value="standard" checked class="peer sr-only" />
+              <div class="text-center py-2 px-3 rounded-xl border border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 text-xs font-semibold transition">
+                Easy Warm-Up
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="complexity" value="challenge" class="peer sr-only" />
+              <div class="text-center py-2 px-3 rounded-xl border border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 text-xs font-semibold transition">
+                Bridge to Lesson
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeGeneratorModal()"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition cursor-pointer">
+            Create Week & Open Projector
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDIT / CUSTOMIZE CURRENT WEEK & PROMPTS -->
+  <div id="edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 slide-animate">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold">Edit Week & Daily Number Talks</h3>
+          <p class="text-xs text-slate-400">Change titles, edit or add problems, or delete this week</p>
+        </div>
+        <button onclick="closeEditModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Week Title</label>
+          <input type="text" id="edit-week-title"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm font-semibold" />
+        </div>
+
+        <div id="edit-days-container" class="space-y-4">
+          <!-- Populated dynamically with editable fields per day -->
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" id="delete-week-btn" onclick="requestDeleteCurrentWeek(true)"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer">
+            Delete This Week
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeEditModal()"
+              class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+              Cancel
+            </button>
+            <button type="button" onclick="saveEditedWeek()"
+              class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition cursor-pointer">
+              Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CONFIRM DELETE WEEK (Custom Modal — Never uses alert/confirm) -->
+  <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 slide-animate p-6 space-y-4">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Delete This Week?</h3>
+          <p class="text-sm text-slate-600 mt-1">
+            Are you sure you want to remove <span id="delete-target-name" class="font-bold text-slate-900"></span> from your dropdown?
+          </p>
+          <p id="delete-last-week-note" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2">
+            Since this is your only week, deleting it will automatically open the <strong>Add Lesson / Standard</strong> creator so you can enter your new standard.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeDeleteConfirmModal()"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          Keep Week
+        </button>
+        <button type="button" onclick="confirmDeleteCurrentWeek()"
+          class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">
+          Yes, Delete Week
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transform translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+    Saved!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT PRE-LOADED DATA (Week 1: Low-Floor Dividing Decimals Warm-Up)
+    // =========================================================================
+    const DEFAULT_WEEKS = [
+      {
+        id: 'week-1-dividing-decimals-warmup',
+        title: 'Week 1: Dividing Decimals (Warm-Up & Place Value)',
+        topic: 'Dividing Decimals — Low-Floor Mental Math',
+        days: [
+          {
+            dayNumber: 1,
+            title: 'Place Value Shifts',
+            type: 'Number String',
+            goal: 'Build effortless confidence seeing how dividing a single digit by 10 shifts it one place to the right.',
+            strategies: [
+              'Guiding Question: "What pattern do you notice as we divide each number by 10?"',
+              '40 ÷ 10 = 4, so 4 ÷ 10 = 4 tenths (0.4), and 0.8 ÷ 10 = 8 hundredths (0.08).'
+            ],
+            slides: [
+              { prompt: '40 ÷ 10', subtext: 'Quick warm-up: how many tens are in 40?' },
+              { prompt: '4 ÷ 10', subtext: 'If 4 wholes are split into 10 equal parts, what is each part?' },
+              { prompt: '8 ÷ 10', subtext: 'Use the same pattern from 4 ÷ 10.' },
+              { prompt: '0.8 ÷ 10', subtext: 'One step smaller: 8 tenths divided by 10.' }
+            ]
+          },
+          {
+            dayNumber: 2,
+            title: 'Friendly Halves & Tenths',
+            type: 'Number String',
+            goal: 'Extend basic division-by-2 facts by one decimal place without any regrouping.',
+            strategies: [
+              'Guiding Question: "How does knowing 6 ÷ 2 help you solve 0.6 ÷ 2 in one second?"',
+              'Half of 6 tenths is 3 tenths (0.3); half of 24 tenths (2.4) is 12 tenths (1.2).'
+            ],
+            slides: [
+              { prompt: '6 ÷ 2', subtext: 'Start with a quick basic fact.' },
+              { prompt: '0.6 ÷ 2', subtext: 'Half of 6 tenths.' },
+              { prompt: '1.2 ÷ 2', subtext: 'Think: half of 12 tenths (or $1.20 split in half).' },
+              { prompt: '2.4 ÷ 2', subtext: 'Half of 2 wholes and half of 4 tenths.' }
+            ]
+          },
+          {
+            dayNumber: 3,
+            title: 'Easy Quarters & Money Sense',
+            type: 'Number String',
+            goal: 'Use familiar coin values ($1.00, $0.50, $0.25) so decimal division feels intuitive.',
+            strategies: [
+              'Guiding Question: "How can thinking about coins make these problems effortless?"',
+              '$1.00 split 4 ways is 1 quarter ($0.25); $2.50 is 25 dimes, split 5 ways is 5 dimes ($0.50).'
+            ],
+            slides: [
+              { prompt: '$1.00 ÷ 2', subtext: 'Split one dollar equally between 2 people.' },
+              { prompt: '$1.00 ÷ 4', subtext: 'Split one dollar into 4 equal coins.' },
+              { prompt: '$0.50 ÷ 2', subtext: 'Half of 50 cents.' },
+              { prompt: '$2.50 ÷ 5', subtext: 'How many quarters or dimes in $2.50?' }
+            ]
+          },
+          {
+            dayNumber: 4,
+            title: 'How Many Halves Fit?',
+            type: 'Number String',
+            goal: 'Use concrete measurement thinking ("How many 50-cent pieces fit in $X?") before teaching decimal rules.',
+            strategies: [
+              'Guiding Question: "Instead of sharing, ask: how many 0.5s fit inside the first number?"',
+              'There are two 0.5s in every 1 whole, so 5 ÷ 0.5 = 10, and 1.5 ÷ 0.5 = 3.'
+            ],
+            slides: [
+              { prompt: '2 ÷ 0.5', subtext: 'How many halves (0.5) fit inside 2 wholes?' },
+              { prompt: '3 ÷ 0.5', subtext: 'How many 50-cent coins make $3.00?' },
+              { prompt: '5 ÷ 0.5', subtext: 'Two halves in every whole.' },
+              { prompt: '1.5 ÷ 0.5', subtext: 'How many halves fit inside 1 and a half?' }
+            ]
+          },
+          {
+            dayNumber: 5,
+            title: 'Quick Estimate — No Exact Math!',
+            type: 'Estimation & Magnitude',
+            goal: 'Build instant number sense around decimal placement using friendly rounding.',
+            strategies: [
+              'Guiding Question: "How can you tell the answer in 2 seconds without finding the exact quotient?"',
+              '19.8 is practically 20, and 20 ÷ 2 = 10.'
+            ],
+            slides: [
+              {
+                prompt: '19.8 ÷ 2',
+                subtext: 'Without calculating, is 19.8 ÷ 2 closer to 1, 10, or 100?',
+                choices: ['1', '10', '100']
+              },
+              {
+                prompt: '19.8 ÷ 2 ≈ 10',
+                subtext: 'Quick check: is the exact answer just under 10 or just over 10?'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. SCAFFOLDED "LOW-FLOOR" LESSON GENERATOR ENGINE (1–5 Days)
+    // =========================================================================
+    const TOPIC_TEMPLATES = {
+      'dividing-decimals-intro': [
+        {
+          title: 'Single-Digit Tenths Division',
+          type: 'Number String',
+          goal: 'Use single-digit multiplication facts to divide clean tenths mentally.',
+          strategies: ['8 ÷ 4 = 2, so 8 tenths ÷ 4 = 2 tenths (0.2).', '15 tenths ÷ 3 = 5 tenths (0.5).'],
+          slides: [
+            { prompt: '8 ÷ 4', subtext: 'Quick basic fact.' },
+            { prompt: '0.8 ÷ 4', subtext: '8 tenths split into 4 groups.' },
+            { prompt: '1.5 ÷ 3', subtext: 'Think: 15 tenths divided by 3.' },
+            { prompt: '1.6 ÷ 4', subtext: 'Think: 16 tenths divided by 4.' }
+          ]
+        },
+        {
+          title: 'Counting Halves (Dividing by 0.5)',
+          type: 'Number String',
+          goal: 'Double whole numbers to count how many 0.5s fit inside.',
+          strategies: ['Two 0.5s make 1 whole, so 4 ÷ 0.5 = 8.'],
+          slides: [
+            { prompt: '1 ÷ 0.5', subtext: 'How many halves are in 1?' },
+            { prompt: '3 ÷ 0.5', subtext: 'How many halves are in 3?' },
+            { prompt: '4 ÷ 0.5', subtext: 'Double 4 to count the halves.' },
+            { prompt: '2.5 ÷ 0.5', subtext: 'How many 50-cent pieces make $2.50?' }
+          ]
+        },
+        {
+          title: 'Dividing by 10 (Friendly Shifts)',
+          type: 'Number String',
+          goal: 'Spot the 1-place shift when dividing tidy numbers by 10.',
+          strategies: ['70 ÷ 10 = 7, 7 ÷ 10 = 0.7, 0.7 ÷ 10 = 0.07.'],
+          slides: [
+            { prompt: '70 ÷ 10', subtext: 'How many tens in 70?' },
+            { prompt: '7 ÷ 10', subtext: '7 wholes split 10 ways.' },
+            { prompt: '9 ÷ 10', subtext: '9 tenths as a decimal.' },
+            { prompt: '0.9 ÷ 10', subtext: 'One place smaller than 9 tenths.' }
+          ]
+        },
+        {
+          title: 'Instant Benchmark Estimate',
+          type: 'Estimation & Magnitude',
+          goal: 'Use friendly whole numbers to pick the right magnitude immediately.',
+          strategies: ['11.9 is right next to 12, and 12 ÷ 3 = 4.'],
+          slides: [
+            { prompt: '11.9 ÷ 3', subtext: 'Without exact math, which number is closest?', choices: ['0.4', '4', '40'] },
+            { prompt: '29.7 ÷ 3', subtext: 'Round 29.7 to 30 — what is 30 ÷ 3?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare super-clean expressions that equal 2 vs. 0.2.',
+          strategies: ['C equals 0.2 while A, B, and D all equal 2.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Find one quick reason why one box stands out.',
+              grid: [
+                { label: 'A', expr: '4 ÷ 2' },
+                { label: 'B', expr: '1 ÷ 0.5' },
+                { label: 'C', expr: '0.4 ÷ 2' },
+                { label: 'D', expr: '20 ÷ 10' }
+              ]
+            }
+          ]
+        }
+      ],
+      'dividing-decimals-advanced': [
+        {
+          title: 'Tidy Equivalent Ratios',
+          type: 'Number String',
+          goal: 'See that 0.6 ÷ 0.2 asks "How many 0.2s fit in 0.6?"—the exact same answer as 6 ÷ 2.',
+          strategies: ['Both numbers are in tenths: 6 tenths ÷ 2 tenths = 3.'],
+          slides: [
+            { prompt: '6 ÷ 2', subtext: 'Warm-up fact.' },
+            { prompt: '0.6 ÷ 0.2', subtext: 'How many 2-tenths fit inside 6-tenths?' },
+            { prompt: '0.8 ÷ 0.4', subtext: 'How many 0.4s make 0.8?' },
+            { prompt: '1.2 ÷ 0.3', subtext: 'How many 3-tenths make 12-tenths?' }
+          ]
+        },
+        {
+          title: 'How Many 0.5s or 0.25s?',
+          type: 'Number String',
+          goal: 'Use money sense ($1.00 = 1.0) to divide tidy decimals by 0.5 and 0.25.',
+          strategies: ['Two 0.5s make 1.0; four 0.25s make 1.0.'],
+          slides: [
+            { prompt: '1.0 ÷ 0.5', subtext: 'How many 50-cent pieces in $1.00?' },
+            { prompt: '2.0 ÷ 0.5', subtext: 'How many 0.5s in 2.0?' },
+            { prompt: '1.0 ÷ 0.25', subtext: 'How many quarters in $1.00?' },
+            { prompt: '0.75 ÷ 0.25', subtext: 'How many quarters in 75 cents?' }
+          ]
+        },
+        {
+          title: 'Same-Unit Tenths Division',
+          type: 'Number String',
+          goal: 'Divide friendly tenths without any remainders or multi-digit steps.',
+          strategies: ['1.0 ÷ 0.2 = 10 tenths ÷ 2 tenths = 5.'],
+          slides: [
+            { prompt: '0.4 ÷ 0.2', subtext: 'How many 0.2s fit in 0.4?' },
+            { prompt: '1.0 ÷ 0.2', subtext: 'How many 0.2s fit in 1 whole?' },
+            { prompt: '1.4 ÷ 0.2', subtext: 'Combine 1.0 ÷ 0.2 and 0.4 ÷ 0.2!' },
+            { prompt: '1.5 ÷ 0.3', subtext: '15 tenths ÷ 3 tenths.' }
+          ]
+        },
+        {
+          title: 'Quick Magnitude Check',
+          type: 'Estimation & Magnitude',
+          goal: 'Notice that dividing by 0.5 doubles the number.',
+          strategies: ['4 ÷ 0.5 = 8 because there are 8 halves in 4 wholes.'],
+          slides: [
+            { prompt: '4 ÷ 0.5', subtext: 'Pick the right answer in 3 seconds:', choices: ['2', '8', '20'] },
+            { prompt: '4.2 ÷ 0.5', subtext: 'Since 4 ÷ 0.5 = 8, is 4.2 ÷ 0.5 just over 8 or under 8?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare clean decimal ratios that equal 3 vs. 0.3.',
+          strategies: ['D equals 0.3 while A, B, and C all equal 3.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Spot the different quotient mentally.',
+              grid: [
+                { label: 'A', expr: '6 ÷ 2' },
+                { label: 'B', expr: '0.6 ÷ 0.2' },
+                { label: 'C', expr: '1.5 ÷ 0.5' },
+                { label: 'D', expr: '0.6 ÷ 2' }
+              ]
+            }
+          ]
+        }
+      ],
+      'multiplying-decimals': [
+        {
+          title: 'Multiplying by 10 (Clean Shifts)',
+          type: 'Number String',
+          goal: 'See how 10 groups of 4 tenths makes 4 wholes.',
+          strategies: ['10 × 0.4 = 4; 10 × 0.04 = 0.4.'],
+          slides: [
+            { prompt: '10 × 4', subtext: 'Warm-up fact.' },
+            { prompt: '10 × 0.4', subtext: '10 groups of 4 tenths.' },
+            { prompt: '10 × 0.7', subtext: '10 dimes makes how many dollars?' },
+            { prompt: '10 × 1.2', subtext: '10 × 1 plus 10 × 0.2.' }
+          ]
+        },
+        {
+          title: 'Easy Doubling & Quarters',
+          type: 'Number String',
+          goal: 'Use doubling and coin sense for instant products.',
+          strategies: ['2 × 0.3 = 0.6; 4 quarters (4 × 0.25) = 1.00.'],
+          slides: [
+            { prompt: '2 × 0.3', subtext: 'Double 3 tenths.' },
+            { prompt: '2 × 0.6', subtext: 'Double 6 tenths (12 tenths = 1.2).' },
+            { prompt: '4 × 0.25', subtext: '4 quarters equals...' },
+            { prompt: '3 × 0.5', subtext: '3 half-dollars equals...' }
+          ]
+        },
+        {
+          title: 'Taking Half (0.5 × Whole)',
+          type: 'Number String',
+          goal: 'Connect multiplying by 0.5 to simply taking half.',
+          strategies: ['0.5 × 8 is half of 8 = 4.'],
+          slides: [
+            { prompt: '0.5 × 8', subtext: 'Half of 8.' },
+            { prompt: '0.5 × 10', subtext: 'Half of 10.' },
+            { prompt: '0.5 × 6', subtext: 'Half of 6.' },
+            { prompt: '0.5 × 12', subtext: 'Half of 12.' }
+          ]
+        },
+        {
+          title: '3-Second Product Estimate',
+          type: 'Estimation & Magnitude',
+          goal: 'Use whole number rounding to spot decimal placement.',
+          strategies: ['2.1 is close to 2; 2 × 5 = 10.'],
+          slides: [
+            { prompt: '2.1 × 5', subtext: 'Without exact math, which product is closest?', choices: ['1.05', '10.5', '105'] },
+            { prompt: '0.5 × 19.8', subtext: 'Half of ~20 is close to what whole number?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare friendly decimal products equal to 4 vs. 0.4.',
+          strategies: ['B equals 0.4 while A, C, and D all equal 4.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Find each product mentally.',
+              grid: [
+                { label: 'A', expr: '10 × 0.4' },
+                { label: 'B', expr: '2 × 0.2' },
+                { label: 'C', expr: '0.5 × 8' },
+                { label: 'D', expr: '4 × 1.0' }
+              ]
+            }
+          ]
+        }
+      ],
+      'adding-subtracting-decimals': [
+        {
+          title: 'Making 1.0 (Tenths Partners)',
+          type: 'Number String',
+          goal: 'Use pairs that make 10 tenths (1.0) just like making 10.',
+          strategies: ['7 tenths + 3 tenths = 10 tenths = 1.0.'],
+          slides: [
+            { prompt: '0.7 + 0.3', subtext: '7 tenths + 3 tenths.' },
+            { prompt: '0.6 + 0.4', subtext: 'Make 1 whole.' },
+            { prompt: '0.8 + 0.2', subtext: '80 cents + 20 cents.' },
+            { prompt: '1.7 + 0.3', subtext: 'Bridge to the next whole number!' }
+          ]
+        },
+        {
+          title: 'Friendly Halves & Quarters',
+          type: 'Number String',
+          goal: 'Add tidy .5 and .25 amounts effortlessly.',
+          strategies: ['1.5 + 0.5 = 2.0; 0.75 + 0.25 = 1.0.'],
+          slides: [
+            { prompt: '0.5 + 0.5', subtext: 'Two halves.' },
+            { prompt: '1.5 + 0.5', subtext: 'One and a half plus a half.' },
+            { prompt: '0.25 + 0.25', subtext: 'Two quarters.' },
+            { prompt: '0.75 + 0.25', subtext: '75 cents + 25 cents.' }
+          ]
+        },
+        {
+          title: 'Subtracting from 1.0 & Wholes',
+          type: 'Number String',
+          goal: 'Count up from tenths to 1 whole.',
+          strategies: ['1.0 - 0.4 = 0.6 because 4 tenths + 6 tenths = 10 tenths.'],
+          slides: [
+            { prompt: '1.0 - 0.4', subtext: '10 tenths minus 4 tenths.' },
+            { prompt: '1.0 - 0.7', subtext: 'How much more to make 1.0?' },
+            { prompt: '2.5 - 0.5', subtext: 'Take away the 5 tenths.' },
+            { prompt: '2.0 - 0.5', subtext: '$2.00 minus 50 cents.' }
+          ]
+        },
+        {
+          title: 'Quick Sum Check',
+          type: 'Estimation & Magnitude',
+          goal: 'Avoid the common mistake of adding 0.5 + 0.5 = 0.10.',
+          strategies: ['Half + half = 1 whole (1.0), not 0.10.'],
+          slides: [
+            { prompt: '0.5 + 0.5', subtext: 'Which sum is right?', choices: ['0.10', '1.0', '10'] },
+            { prompt: '1.9 + 2.1', subtext: 'Move 0.1 from 2.1 to 1.9: what do you get?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare tidy expressions equal to 1.0 vs. 2.0.',
+          strategies: ['C equals 2.0 while A, B, and D all equal 1.0.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Check each total mentally.',
+              grid: [
+                { label: 'A', expr: '0.7 + 0.3' },
+                { label: 'B', expr: '0.5 + 0.5' },
+                { label: 'C', expr: '1.5 + 0.5' },
+                { label: 'D', expr: '1.4 - 0.4' }
+              ]
+            }
+          ]
+        }
+      ],
+      'fractions-equivalent': [
+        {
+          title: 'Unit Fractions of Friendly Numbers',
+          type: 'Number String',
+          goal: 'Find 1/2 and 1/4 of tidy multiples of 10 and 20.',
+          strategies: ['1/2 of 10 is 5; 1/4 of 20 is 5.'],
+          slides: [
+            { prompt: '1/2 of 10', subtext: 'Half of 10.' },
+            { prompt: '1/2 of 20', subtext: 'Half of 20.' },
+            { prompt: '1/4 of 20', subtext: 'Split 20 into 4 equal parts.' },
+            { prompt: '1/4 of 40', subtext: 'Split 40 into 4 equal parts.' }
+          ]
+        },
+        {
+          title: 'Making 1 Whole with Fractions',
+          type: 'Number String',
+          goal: 'Combine familiar halves and fourths into 1 whole.',
+          strategies: ['1/2 + 1/2 = 1; 3/4 + 1/4 = 1.'],
+          slides: [
+            { prompt: '1/2 + 1/2', subtext: 'Two halves make...' },
+            { prompt: '3/4 + 1/4', subtext: 'Three fourths plus one fourth.' },
+            { prompt: '1/2 + 1/4', subtext: 'Think: 2 quarters + 1 quarter.' },
+            { prompt: '1 - 1/4', subtext: '1 whole minus 1 quarter.' }
+          ]
+        },
+        {
+          title: 'Halves & Tenths Equivalence',
+          type: 'Number String',
+          goal: 'Connect 1/2 to 5/10 and 0.5.',
+          strategies: ['Half of 10 is 5, so 1/2 = 5/10.'],
+          slides: [
+            { prompt: '1/2 = ? / 10', subtext: 'How many tenths equal one-half?' },
+            { prompt: '1/2 = ? / 4', subtext: 'How many fourths equal one-half?' },
+            { prompt: '1/5 = ? / 10', subtext: 'Double top and bottom.' },
+            { prompt: '3/5 = ? / 10', subtext: 'How many tenths equal 3/5?' }
+          ]
+        },
+        {
+          title: 'Benchmark Size Check',
+          type: 'Estimation & Magnitude',
+          goal: 'Compare simple fractions to 1/2.',
+          strategies: ['3/8 is less than 4/8 (half); 5/8 is more than half.'],
+          slides: [
+            { prompt: '3/4 vs 1/2', subtext: 'Which fraction is larger?', choices: ['3/4', '1/2', 'Equal'] },
+            { prompt: '5/10 vs 1/2', subtext: 'Compare 5 tenths and 1 half!' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Spot expressions equal to 1 vs. 1/2.',
+          strategies: ['D equals 1/2 while A, B, and C all equal 1 whole.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Find the odd value out.',
+              grid: [
+                { label: 'A', expr: '1/2 + 1/2' },
+                { label: 'B', expr: '3/4 + 1/4' },
+                { label: 'C', expr: '10/10' },
+                { label: 'D', expr: '5/10' }
+              ]
+            }
+          ]
+        }
+      ],
+      'percentages-benchmarks': [
+        {
+          title: '50% Means Half',
+          type: 'Number String',
+          goal: 'Build automatic fluency finding 50% of even numbers.',
+          strategies: ['50% is 1/2, so 50% of 14 is 7.'],
+          slides: [
+            { prompt: '50% of 10', subtext: '50% means half.' },
+            { prompt: '50% of 14', subtext: 'Half of 14.' },
+            { prompt: '50% of 40', subtext: 'Half of 40.' },
+            { prompt: '50% of 100', subtext: 'Half of 100.' }
+          ]
+        },
+        {
+          title: '10% Means Divide by 10',
+          type: 'Number String',
+          goal: 'Find 10% of round tens in one second.',
+          strategies: ['10% of 60 = 60 ÷ 10 = 6.'],
+          slides: [
+            { prompt: '10% of 60', subtext: 'One-tenth of 60.' },
+            { prompt: '10% of 80', subtext: 'One-tenth of 80.' },
+            { prompt: '10% of 50', subtext: 'One-tenth of 50.' },
+            { prompt: '20% of 50', subtext: 'Double your answer for 10% of 50!' }
+          ]
+        },
+        {
+          title: '25% Means One Quarter',
+          type: 'Number String',
+          goal: 'Find 25% by halving twice (dividing by 4).',
+          strategies: ['25% of 20 = 20 ÷ 4 = 5.'],
+          slides: [
+            { prompt: '25% of 20', subtext: 'One-fourth of 20.' },
+            { prompt: '25% of 40', subtext: 'One-fourth of 40.' },
+            { prompt: '25% of 100', subtext: 'One-fourth of 100.' },
+            { prompt: '25% of 12', subtext: 'Half of 12 is 6; half of 6 is...' }
+          ]
+        },
+        {
+          title: 'Quick Percent Match',
+          type: 'Estimation & Magnitude',
+          goal: 'Connect 10% and 50% to clean whole answers.',
+          strategies: ['10% of 90 is 9.'],
+          slides: [
+            { prompt: '10% of 90', subtext: 'Pick the right answer:', choices: ['0.9', '9', '90'] },
+            { prompt: '50% of 18', subtext: 'Half of 18 is...' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare friendly percentages that equal 10 vs. 5.',
+          strategies: ['C equals 5 while A, B, and D all equal 10.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Calculate each benchmark mentally.',
+              grid: [
+                { label: 'A', expr: '50% of 20' },
+                { label: 'B', expr: '10% of 100' },
+                { label: 'C', expr: '25% of 20' },
+                { label: 'D', expr: '25% of 40' }
+              ]
+            }
+          ]
+        }
+      ],
+      'whole-number-fluency': [
+        {
+          title: 'Friendly Doubling & Halving',
+          type: 'Number String',
+          goal: 'Turn 5 × even numbers into 10 × half.',
+          strategies: ['5 × 12 = 10 × 6 = 60.'],
+          slides: [
+            { prompt: '5 × 10', subtext: 'Warm-up fact.' },
+            { prompt: '5 × 12', subtext: 'Double 5 to 10, halve 12 to 6!' },
+            { prompt: '5 × 14', subtext: '10 × 7.' },
+            { prompt: '5 × 16', subtext: '10 × 8.' }
+          ]
+        },
+        {
+          title: 'Clock & Quarter Multiples (× 15)',
+          type: 'Number String',
+          goal: 'Use clock minutes (15, 30, 45, 60) to multiply by 15 effortlessly.',
+          strategies: ['2 × 15 = 30 minutes; 4 × 15 = 60 minutes (1 hour).'],
+          slides: [
+            { prompt: '2 × 15', subtext: 'Two 15-minute quarters.' },
+            { prompt: '4 × 15', subtext: 'Four 15-minute quarters on a clock.' },
+            { prompt: '3 × 15', subtext: 'Three quarters of an hour.' },
+            { prompt: '6 × 15', subtext: '4 × 15 plus 2 × 15!' }
+          ]
+        },
+        {
+          title: 'Base-10 Division Facts',
+          type: 'Number String',
+          goal: 'Extend single-digit division to friendly multiples of 10.',
+          strategies: ['8 ÷ 4 = 2, so 80 ÷ 4 = 20.'],
+          slides: [
+            { prompt: '8 ÷ 4', subtext: 'Basic fact.' },
+            { prompt: '80 ÷ 4', subtext: '8 tens divided by 4.' },
+            { prompt: '120 ÷ 6', subtext: '12 tens divided by 6.' },
+            { prompt: '150 ÷ 5', subtext: '15 tens divided by 5.' }
+          ]
+        },
+        {
+          title: 'Friendly Number Split',
+          type: 'Number String',
+          goal: 'Break two-digit dividends into tens and ones.',
+          strategies: ['64 ÷ 2 = (60 ÷ 2) + (4 ÷ 2) = 30 + 2 = 32.'],
+          slides: [
+            { prompt: '60 ÷ 2', subtext: 'Half of 60.' },
+            { prompt: '64 ÷ 2', subtext: 'Half of 60 plus half of 4.' },
+            { prompt: '84 ÷ 4', subtext: '80 ÷ 4 plus 4 ÷ 4.' },
+            { prompt: '93 ÷ 3', subtext: '90 ÷ 3 plus 3 ÷ 3.' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare friendly products/quotients equal to 60 vs. 30.',
+          strategies: ['D equals 30 while A, B, and C all equal 60.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Solve each expression in your head.',
+              grid: [
+                { label: 'A', expr: '5 × 12' },
+                { label: 'B', expr: '4 × 15' },
+                { label: 'C', expr: '120 ÷ 2' },
+                { label: 'D', expr: '90 ÷ 3' }
+              ]
+            }
+          ]
+        }
+      ],
+      'adding-subtracting-fractions': [
+        {
+          title: 'Making 1 Whole (Friendly Parts)',
+          type: 'Number String',
+          goal: 'Use unit and familiar fractions to build 1 whole mentally before finding common denominators.',
+          strategies: ['1/2 + 1/2 = 1; 3/4 + 1/4 = 1; 2/3 + 1/3 = 1.'],
+          slides: [
+            { prompt: '1/2 + 1/2', subtext: 'Two halves make...' },
+            { prompt: '3/4 + 1/4', subtext: 'Three fourths plus one fourth.' },
+            { prompt: '2/3 + 1/3', subtext: 'How many thirds make 1 whole?' },
+            { prompt: '4/5 + 1/5', subtext: 'Complete the whole!' }
+          ]
+        },
+        {
+          title: 'Halves & Quarters (Easy Equivalents)',
+          type: 'Number String',
+          goal: 'Picture 1/2 as 2 quarters so adding quarters feels effortless.',
+          strategies: ['Think of 1/2 as 2/4: 2/4 + 1/4 = 3/4.'],
+          slides: [
+            { prompt: '1/4 + 1/4', subtext: 'Two quarters equal...' },
+            { prompt: '1/2 + 1/4', subtext: 'Think: 2 quarters + 1 quarter.' },
+            { prompt: '1 - 1/4', subtext: '1 whole minus 1 quarter.' },
+            { prompt: '1 1/2 - 1/4', subtext: 'Take 1 quarter away from 1 and a half.' }
+          ]
+        },
+        {
+          title: 'Tenths & Halves Connection',
+          type: 'Number String',
+          goal: 'Use 1/2 = 5/10 as a mental anchor.',
+          strategies: ['5/10 is half, so 5/10 + 1/10 = 6/10.'],
+          slides: [
+            { prompt: '1/2 + 1/10', subtext: 'Think: 5/10 + 1/10.' },
+            { prompt: '1/2 + 3/10', subtext: '5 tenths + 3 tenths.' },
+            { prompt: '1 - 3/10', subtext: '10 tenths minus 3 tenths.' },
+            { prompt: '1/2 - 1/10', subtext: '5 tenths minus 1 tenth.' }
+          ]
+        },
+        {
+          title: 'Over or Under 1 Whole?',
+          type: 'Estimation & Magnitude',
+          goal: 'Estimate fraction sums using 1/2 as a benchmark.',
+          strategies: ['Both 3/4 and 1/2 are at least 1/2, so their sum is over 1.'],
+          slides: [
+            { prompt: '3/4 + 1/2', subtext: 'Without exact math, is the sum less than 1, equal to 1, or more than 1?', choices: ['Less than 1', 'Equal to 1', 'More than 1'] },
+            { prompt: '1/3 + 1/4', subtext: 'Are both pieces smaller than 1/2? So is the total under 1?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare friendly sums equal to 1 vs. 3/4.',
+          strategies: ['C equals 3/4 while A, B, and D all equal 1 whole.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Find each sum mentally.',
+              grid: [
+                { label: 'A', expr: '1/2 + 1/2' },
+                { label: 'B', expr: '3/4 + 1/4' },
+                { label: 'C', expr: '1/2 + 1/4' },
+                { label: 'D', expr: '5/10 + 1/2' }
+              ]
+            }
+          ]
+        }
+      ],
+      'dividing-fractions': [
+        {
+          title: 'How Many Halves Fit?',
+          type: 'Number String',
+          goal: 'Build measurement division intuition ("How many 1/2s fit inside?") before teaching reciprocals.',
+          strategies: ['There are two 1/2s in every 1 whole, so 3 ÷ 1/2 = 6.'],
+          slides: [
+            { prompt: '1 ÷ 1/2', subtext: 'How many halves fit inside 1 whole?' },
+            { prompt: '2 ÷ 1/2', subtext: 'How many halves fit inside 2 wholes?' },
+            { prompt: '4 ÷ 1/2', subtext: 'Two halves in every whole.' },
+            { prompt: '1 1/2 ÷ 1/2', subtext: 'How many halves make 1 and a half?' }
+          ]
+        },
+        {
+          title: 'How Many Fourths Fit?',
+          type: 'Number String',
+          goal: 'Use quarters in a dollar to visualize dividing by 1/4.',
+          strategies: ['Four 1/4s make 1 whole, so 2 ÷ 1/4 = 8.'],
+          slides: [
+            { prompt: '1 ÷ 1/4', subtext: 'How many fourths fit in 1 whole?' },
+            { prompt: '2 ÷ 1/4', subtext: 'How many fourths fit in 2 wholes?' },
+            { prompt: '1/2 ÷ 1/4', subtext: 'How many quarters fit inside one-half?' },
+            { prompt: '3/4 ÷ 1/4', subtext: 'How many 1/4s are in 3/4?' }
+          ]
+        },
+        {
+          title: 'Sharing a Fraction Equally',
+          type: 'Number String',
+          goal: 'Visualize cutting a simple fraction in half.',
+          strategies: ['Half of 1/2 is 1/4; half of 4/5 is 2/5.'],
+          slides: [
+            { prompt: '1/2 ÷ 2', subtext: 'Cut one-half into 2 equal pieces.' },
+            { prompt: '1/3 ÷ 2', subtext: 'Cut one-third in half.' },
+            { prompt: '4/5 ÷ 2', subtext: 'Split 4 fifths between 2 people.' },
+            { prompt: '6/8 ÷ 3', subtext: 'Split 6 eighths into 3 equal groups.' }
+          ]
+        },
+        {
+          title: 'Bigger or Smaller Than the Start?',
+          type: 'Estimation & Magnitude',
+          goal: 'Notice that dividing by a fraction smaller than 1 creates MORE groups.',
+          strategies: ['5 ÷ 1/2 = 10 because 10 halves fit in 5 wholes.'],
+          slides: [
+            { prompt: '5 ÷ 1/2', subtext: 'Pick the right quotient in 3 seconds:', choices: ['2.5', '10', '5'] },
+            { prompt: '3 ÷ 1/3', subtext: 'How many thirds fit inside 3 wholes?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Spot expressions equal to 4 vs. 1/4.',
+          strategies: ['D equals 1/4 while A, B, and C all equal 4.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Solve each expression mentally.',
+              grid: [
+                { label: 'A', expr: '2 ÷ 1/2' },
+                { label: 'B', expr: '1 ÷ 1/4' },
+                { label: 'C', expr: '8 ÷ 2' },
+                { label: 'D', expr: '1/2 ÷ 2' }
+              ]
+            }
+          ]
+        }
+      ],
+      'ratios-percentages': [
+        {
+          title: 'Easy Doubling & Halving Ratios',
+          type: 'Number String',
+          goal: 'Scale tidy 1-to-many ratios up and down mentally.',
+          strategies: ['If 2 notebooks cost $6, 1 costs $3, and 4 cost $12.'],
+          slides: [
+            { prompt: '2 items = $6 → 1 item = ?', subtext: 'Find the unit rate for 1 item.' },
+            { prompt: '2 items = $6 → 4 items = ?', subtext: 'Double the items, double the cost.' },
+            { prompt: '2 items = $6 → 10 items = ?', subtext: '10 items at $3 each.' },
+            { prompt: '3 items = $15 → 1 item = ?', subtext: 'Split $15 into 3 equal parts.' }
+          ]
+        },
+        {
+          title: '50% and 25% Benchmarks',
+          type: 'Number String',
+          goal: 'Find 50% (half) and 25% (half of half) of round numbers.',
+          strategies: ['50% of 40 = 20; 25% of 40 = 10.'],
+          slides: [
+            { prompt: '50% of 20', subtext: '50% means half.' },
+            { prompt: '25% of 20', subtext: 'Half of 50%!' },
+            { prompt: '50% of 40', subtext: 'Half of 40.' },
+            { prompt: '25% of 40', subtext: 'One-fourth of 40.' }
+          ]
+        },
+        {
+          title: '10% Benchmark Building',
+          type: 'Number String',
+          goal: 'Divide by 10 to find 10%, then double for 20%.',
+          strategies: ['10% of 70 = 7; 20% of 70 = 14.'],
+          slides: [
+            { prompt: '10% of 50', subtext: 'One-tenth of 50.' },
+            { prompt: '20% of 50', subtext: 'Double 10% of 50.' },
+            { prompt: '10% of 70', subtext: '70 ÷ 10.' },
+            { prompt: '20% of 70', subtext: 'Double 10% of 70.' }
+          ]
+        },
+        {
+          title: 'Quick Unit Rate Check',
+          type: 'Estimation & Magnitude',
+          goal: 'Compare simple unit rates in seconds.',
+          strategies: ['60 miles in 2 hours = 30 mph.'],
+          slides: [
+            { prompt: '60 miles in 2 hours', subtext: 'How many miles per 1 hour?', choices: ['20 mph', '30 mph', '120 mph'] },
+            { prompt: '150 miles in 3 hours', subtext: 'Split 150 into 3 equal hours.' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Spot benchmark values equal to 10 vs. 5.',
+          strategies: ['C equals 5 while A, B, and D all equal 10.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Find each value mentally.',
+              grid: [
+                { label: 'A', expr: '50% of 20' },
+                { label: 'B', expr: '10% of 100' },
+                { label: 'C', expr: '25% of 20' },
+                { label: 'D', expr: '20% of 50' }
+              ]
+            }
+          ]
+        }
+      ],
+      'equations-expressions': [
+        {
+          title: 'Mystery Number Addition',
+          type: 'Number String',
+          goal: 'Use missing-addend thinking for one-step equations.',
+          strategies: ['Think: "What plus 4 equals 10?" x = 6.'],
+          slides: [
+            { prompt: 'x + 4 = 10', subtext: 'What number plus 4 makes 10?' },
+            { prompt: 'x + 7 = 15', subtext: 'How far from 7 to 15?' },
+            { prompt: 'x + 10 = 24', subtext: 'Take away 10 mentally.' },
+            { prompt: 'x - 5 = 12', subtext: 'What number minus 5 leaves 12?' }
+          ]
+        },
+        {
+          title: 'Mystery Number Multiplication',
+          type: 'Number String',
+          goal: 'Use basic multiplication facts to solve 3x = 12 mentally.',
+          strategies: ['3 groups of what number make 12? x = 4.'],
+          slides: [
+            { prompt: '2x = 10', subtext: '2 times what equals 10?' },
+            { prompt: '3x = 12', subtext: '3 times what equals 12?' },
+            { prompt: '5x = 35', subtext: '5 times what equals 35?' },
+            { prompt: 'x ÷ 2 = 6', subtext: 'What number split in half is 6?' }
+          ]
+        },
+        {
+          title: 'Quick Substitution Warm-Up',
+          type: 'Number String',
+          goal: 'Plug a small single-digit value into a simple expression.',
+          strategies: ['When n = 5, 2n + 1 = 10 + 1 = 11.'],
+          slides: [
+            { prompt: 'If n = 5, what is n + 4?', subtext: 'Replace n with 5.' },
+            { prompt: 'If n = 5, what is 2n?', subtext: '2 groups of 5.' },
+            { prompt: 'If n = 5, what is 2n + 1?', subtext: 'Double 5, then add 1.' },
+            { prompt: 'If n = 5, what is 10 - n?', subtext: '10 minus 5.' }
+          ]
+        },
+        {
+          title: 'Balance Scale Check',
+          type: 'Estimation & Magnitude',
+          goal: 'Check which value makes an equation true.',
+          strategies: ['4 × 5 = 20, so x = 5.'],
+          slides: [
+            { prompt: '4x = 20', subtext: 'Which value makes both sides equal?', choices: ['x = 4', 'x = 5', 'x = 16'] },
+            { prompt: '2x + 1 = 11', subtext: 'If 2x + 1 is 11, what must 2x be?' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare equations where x = 4 vs. x = 3.',
+          strategies: ['D has solution x = 3 while A, B, and C all have x = 4.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Find the value of x in each box.',
+              grid: [
+                { label: 'A', expr: 'x + 6 = 10' },
+                { label: 'B', expr: '2x = 8' },
+                { label: 'C', expr: 'x - 1 = 3' },
+                { label: 'D', expr: '3x = 9' }
+              ]
+            }
+          ]
+        }
+      ],
+      'order-of-operations': [
+        {
+          title: 'Parentheses Change the Story',
+          type: 'Number String',
+          goal: 'See how parentheses group numbers cleanly without messy arithmetic.',
+          strategies: ['2 + (3 × 4) = 2 + 12 = 14, whereas (2 + 3) × 4 = 5 × 4 = 20.'],
+          slides: [
+            { prompt: '3 × 4', subtext: 'Quick basic fact.' },
+            { prompt: '2 + 3 × 4', subtext: 'Multiply first, then add 2.' },
+            { prompt: '(2 + 3) × 4', subtext: 'Parentheses first: 5 × 4.' },
+            { prompt: '20 - 3 × 4', subtext: '20 minus 12.' }
+          ]
+        },
+        {
+          title: 'Multiply & Divide Before Add & Subtract',
+          type: 'Number String',
+          goal: 'Practice spotting multiplication/division chunks inside short expressions.',
+          strategies: ['10 + 8 ÷ 2 = 10 + 4 = 14.'],
+          slides: [
+            { prompt: '8 ÷ 2', subtext: 'Half of 8.' },
+            { prompt: '10 + 8 ÷ 2', subtext: '10 plus half of 8.' },
+            { prompt: '(10 + 8) ÷ 2', subtext: 'Half of 18.' },
+            { prompt: '12 - 6 ÷ 2', subtext: '12 minus 3.' }
+          ]
+        },
+        {
+          title: 'Simple Exponents (Squares)',
+          type: 'Number String',
+          goal: 'Keep exponents grounded in familiar square numbers (2², 3², 4², 5²).',
+          strategies: ['3² means 3 × 3 = 9, not 3 × 2.'],
+          slides: [
+            { prompt: '3²', subtext: '3 × 3.' },
+            { prompt: '3² + 1', subtext: '9 + 1.' },
+            { prompt: '2 × 3²', subtext: 'Exponent first: 2 × 9.' },
+            { prompt: '5² - 5', subtext: '25 minus 5.' }
+          ]
+        },
+        {
+          title: 'Spot the Right Value',
+          type: 'Estimation & Magnitude',
+          goal: 'Prevent left-to-right addition before multiplication.',
+          strategies: ['5 + 2 × 3 = 5 + 6 = 11 (not 7 × 3 = 21).'],
+          slides: [
+            { prompt: '5 + 2 × 3', subtext: 'Which value is correct?', choices: ['11', '21', '10'] },
+            { prompt: '(5 + 2) × 3', subtext: 'Now parentheses come first!' }
+          ]
+        },
+        {
+          title: "Which One Doesn't Belong?",
+          type: 'Structure & Error Analysis',
+          goal: 'Compare short expressions equal to 10 vs. 16.',
+          strategies: ['C equals 16 while A, B, and D all equal 10.'],
+          slides: [
+            {
+              prompt: "Which One Doesn't Belong?",
+              subtext: 'Evaluate each expression mentally.',
+              grid: [
+                { label: 'A', expr: '2 + 2 × 4' },
+                { label: 'B', expr: '3² + 1' },
+                { label: 'C', expr: '(2 + 2) × 4' },
+                { label: 'D', expr: '20 ÷ 2' }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    const TEMPLATE_LABELS = {
+      'dividing-decimals-intro': 'Dividing Decimals (Intro & Place Value)',
+      'dividing-decimals-advanced': 'Dividing Decimals by Decimals (Scaffolded)',
+      'multiplying-decimals': 'Multiplying Decimals (Warm-Up)',
+      'adding-subtracting-decimals': 'Adding & Subtracting Decimals (Warm-Up)',
+      'adding-subtracting-fractions': 'Adding & Subtracting Fractions (Warm-Up)',
+      'dividing-fractions': 'Dividing Fractions (Scaffolded)',
+      'ratios-percentages': 'Ratios, Unit Rates & Percentages (Warm-Up)',
+      'equations-expressions': 'Equations & Expressions (Warm-Up)',
+      'order-of-operations': 'Order of Operations & Exponents (Warm-Up)',
+      'fractions-equivalent': 'Fractions & Equivalent Parts (Warm-Up)',
+      'percentages-benchmarks': 'Percentages & Benchmarks (Warm-Up)',
+      'whole-number-fluency': 'Whole Number Multiplication & Division (Fluency)'
+    };
+
+    // Smart keyword classifier that maps any teacher-entered standard (e.g., "5.NBT.7", "6.NS.1", "6.RP.3", "fractions", "decimals") to an easy mental-math template
+    function detectTemplateFromStandard(rawText) {
+      const text = (rawText || '').toLowerCase();
+
+      // Common Core / State Standard code shortcuts
+      if (text.includes('5.nbt.7') || text.includes('6.ns.3')) {
+        if (text.includes('mult')) return 'multiplying-decimals';
+        if (text.includes('add') || text.includes('sub')) return 'adding-subtracting-decimals';
+        return 'dividing-decimals-advanced';
+      }
+      if (text.includes('6.ns.1')) return 'dividing-fractions';
+      if (text.includes('5.nf.1') || text.includes('5.nf.2')) return 'adding-subtracting-fractions';
+      if (text.includes('6.rp')) return 'ratios-percentages';
+      if (text.includes('6.ee') || text.includes('7.ee')) return 'equations-expressions';
+      if (text.includes('5.oa') || text.includes('6.ee.1')) return 'order-of-operations';
+
+      // Natural language topic matching
+      if (text.includes('decimal')) {
+        if (text.includes('mult')) return 'multiplying-decimals';
+        if (text.includes('add') || text.includes('sub')) return 'adding-subtracting-decimals';
+        if (text.includes('by decimal') || text.includes('advanced')) return 'dividing-decimals-advanced';
+        return 'dividing-decimals-intro';
+      }
+      if (text.includes('fraction')) {
+        if (text.includes('div')) return 'dividing-fractions';
+        if (text.includes('equiv') || text.includes('compar')) return 'fractions-equivalent';
+        return 'adding-subtracting-fractions';
+      }
+      if (text.includes('percent') || text.includes('ratio') || text.includes('rate') || text.includes('proportion')) {
+        return 'ratios-percentages';
+      }
+      if (text.includes('equation') || text.includes('expression') || text.includes('algebra') || text.includes('variable')) {
+        return 'equations-expressions';
+      }
+      if (text.includes('order of op') || text.includes('pemdas') || text.includes('exponent')) {
+        return 'order-of-operations';
+      }
+      if (text.includes('mult') || text.includes('div') || text.includes('whole')) {
+        return 'whole-number-fluency';
+      }
+
+      return 'dividing-decimals-intro';
+    }
+
+    function buildWeekFromGenerator({ weekName, standardText, presetKey, customPrompts, dayCount, complexity }) {
+      const resolvedKey = presetKey || detectTemplateFromStandard(standardText);
+      const baseTemplates = TOPIC_TEMPLATES[resolvedKey] || TOPIC_TEMPLATES['dividing-decimals-intro'];
+      const cleanStandard = (standardText || '').trim();
+
+      // Support comma-separated custom quick prompts if teacher typed their own
+      const customPromptsList = (customPrompts || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const selectedDays = [];
+      for (let i = 0; i < dayCount; i++) {
+        const template = JSON.parse(JSON.stringify(baseTemplates[i % baseTemplates.length]));
+        template.dayNumber = i + 1;
+
+        if (customPromptsList.length > 0) {
+          template.title = cleanStandard ? `${cleanStandard} (Day ${i + 1})` : `Custom Mental Warm-Up (Day ${i + 1})`;
+          template.type = 'Number String';
+          template.goal = 'Low-floor mental math warm-up created by teacher.';
+          template.strategies = ['Ask students: "How did you solve that in your head?"'];
+          template.slides = customPromptsList.map((expr, idx) => ({
+            prompt: expr,
+            subtext: idx === 0 ? 'Solve mentally — thumb at chest when ready.' : 'How does the previous expression help?'
+          }));
+        }
+
+        // Adjust teacher coaching cue based on selected scaffold level
+        if (complexity === 'foundational') {
+          template.goal = `[Extra Gentle] ${template.goal} Keep pace relaxed and celebrate visual/money models.`;
+        } else if (complexity === 'challenge') {
+          template.goal = `[Bridge to Lesson] ${template.goal} Ask: "How does this connect to ${cleanStandard || "today's standard"}?"`;
+        }
+
+        selectedDays.push(template);
+      }
+
+      return {
+        id: 'week-' + Date.now(),
+        title: weekName.trim(),
+        topic: cleanStandard || TEMPLATE_LABELS[resolvedKey] || 'Mental Math Warm-Up',
+        days: selectedDays
+      };
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'classroom_number_talks_v2';
+
+    let state = {
+      weeks: [],
+      activeWeekId: null,
+      activeDayIndex: 0,
+      activeSlideIndex: 0,
+      showTeacherNotes: false,
+      darkBoard: false,
+      timerSeconds: 600, // 10:00
+      timerRunning: false,
+      selectedGeneratorPreset: null
+    };
+
+    function buildWeekFromGenerator({ weekName, presetKey, customTopic, dayCount, complexity }) {
+      const baseTemplates = TOPIC_TEMPLATES[presetKey] || TOPIC_TEMPLATES['dividing-decimals-intro'];
+      const topicTitle = customTopic.trim() || document.querySelector(`#gen-topic-preset option[value="${presetKey}"]`).textContent;
+
+      // Support comma-separated custom quick prompts if teacher typed their own
+      const customPromptsList = customTopic
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const selectedDays = [];
+      for (let i = 0; i < dayCount; i++) {
+        const template = JSON.parse(JSON.stringify(baseTemplates[i % baseTemplates.length]));
+        template.dayNumber = i + 1;
+
+        if (presetKey === 'custom' && customPromptsList.length > 0) {
+          template.title = `Custom Mental Warm-Up (Day ${i + 1})`;
+          template.type = 'Number String';
+          template.goal = 'Low-floor mental math warm-up created by teacher.';
+          template.strategies = ['Ask students: "How did you solve that in your head?"'];
+          template.slides = customPromptsList.map((expr, idx) => ({
+            prompt: expr,
+            subtext: idx === 0 ? 'Solve mentally — thumb at chest when ready.' : 'How does the previous expression help?'
+          }));
+        } else if (customTopic.trim() && presetKey !== 'custom') {
+          template.title = `${template.title} — ${customTopic.trim()}`;
+        }
+
+        // Adjust teacher coaching cue based on selected scaffold level
+        if (complexity === 'foundational') {
+          template.goal = `[Extra Gentle] ${template.goal} Keep pace relaxed and celebrate visual/money models.`;
+        } else if (complexity === 'challenge') {
+          template.goal = `[Bridge to Lesson] ${template.goal} Ask: "How does this connect to today's lesson?"`;
+        }
+
+        selectedDays.push(template);
+      }
+
+      return {
+        id: 'week-' + Date.now(),
+        title: weekName.trim(),
+        topic: topicTitle,
+        days: selectedDays
+      };
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'classroom_number_talks_v2';
+
+    let state = {
+      weeks: [],
+      activeWeekId: null,
+      activeDayIndex: 0,
+      activeSlideIndex: 0,
+      showTeacherNotes: false,
+      darkBoard: false,
+      timerSeconds: 600, // 10:00
+      timerRunning: false
+    };
+
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.weeks) && parsed.weeks.length > 0) {
+            state.weeks = parsed.weeks;
+            state.activeWeekId = parsed.activeWeekId || parsed.weeks[0].id;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved weeks:', e);
+      }
+      state.weeks = JSON.parse(JSON.stringify(DEFAULT_WEEKS));
+      state.activeWeekId = state.weeks[0].id;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          weeks: state.weeks,
+          activeWeekId: state.activeWeekId
+        }));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function getActiveWeek() {
+      return state.weeks.find(w => w.id === state.activeWeekId) || state.weeks[0];
+    }
+
+    function getActiveDay() {
+      const week = getActiveWeek();
+      return week.days[state.activeDayIndex] || week.days[0];
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderWeekDropdown();
+      renderDayTabs();
+      renderProjectorStage();
+    }
+
+    function renderWeekDropdown() {
+      const select = document.getElementById('week-select');
+      select.innerHTML = '';
+      state.weeks.forEach(week => {
+        const opt = document.createElement('option');
+        opt.value = week.id;
+        opt.textContent = week.title;
+        if (week.id === state.activeWeekId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function renderDayTabs() {
+      const week = getActiveWeek();
+      const container = document.getElementById('day-tabs');
+      container.innerHTML = '';
+
+      week.days.forEach((day, idx) => {
+        const isActive = idx === state.activeDayIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', isActive);
+        btn.onclick = () => selectDay(idx);
+
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-xl bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center gap-1.5'
+          : 'px-3.5 py-1.5 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5';
+
+        btn.innerHTML = `
+          <span>Day ${day.dayNumber}</span>
+          <span class="hidden xl:inline text-[11px] opacity-80 font-normal truncate max-w-[140px]">• ${escapeHtml(day.title)}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderProjectorStage() {
+      const day = getActiveDay();
+      const slide = day.slides[state.activeSlideIndex] || day.slides[0];
+
+      // Header metadata
+      document.getElementById('day-badge').textContent = `Day ${day.dayNumber}`;
+      document.getElementById('day-title').textContent = day.title;
+      document.getElementById('step-type-badge').textContent = day.type;
+      document.getElementById('step-counter').textContent = `${state.activeSlideIndex + 1} / ${day.slides.length}`;
+
+      // Center Content
+      const stage = document.getElementById('projector-content');
+      stage.innerHTML = '';
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'w-full max-w-5xl mx-auto flex flex-col items-center justify-center gap-6 slide-animate';
+
+      // If it's a Number String, optionally show subtle history of previous expressions above current one
+      if (day.type === 'Number String' && state.activeSlideIndex > 0) {
+        const historyRow = document.createElement('div');
+        historyRow.className = 'flex flex-wrap items-center justify-center gap-3 sm:gap-5 mb-1';
+        for (let i = 0; i < state.activeSlideIndex; i++) {
+          const pastItem = document.createElement('span');
+          pastItem.className = state.darkBoard
+            ? 'px-3.5 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 font-math font-semibold text-base sm:text-xl text-slate-400'
+            : 'px-3.5 py-1.5 rounded-xl bg-slate-200/70 border border-slate-300/70 font-math font-semibold text-base sm:text-xl text-slate-500';
+          pastItem.textContent = day.slides[i].prompt;
+          historyRow.appendChild(pastItem);
+        }
+        wrapper.appendChild(historyRow);
+      }
+
+      // Main Prompt Typography (Fluid clamp sizing for projector readability)
+      const mainPrompt = document.createElement('div');
+      const isLongText = slide.prompt.length > 22;
+      const textColorClass = state.darkBoard ? 'text-white' : 'text-slate-900';
+      mainPrompt.className = isLongText
+        ? `font-sans font-extrabold ${textColorClass} tracking-tight leading-tight`
+        : `font-math font-bold ${textColorClass} tracking-tight leading-none py-2`;
+      mainPrompt.style.fontSize = isLongText
+        ? 'clamp(2rem, 4.5vw, 3.75rem)'
+        : 'clamp(3rem, 7vw, 5.5rem)';
+      mainPrompt.textContent = slide.prompt;
+      wrapper.appendChild(mainPrompt);
+
+      // Multiple Choice Bubbles (for Estimation talks)
+      if (slide.choices && slide.choices.length > 0) {
+        const choicesGrid = document.createElement('div');
+        choicesGrid.className = 'flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-2';
+        slide.choices.forEach(choice => {
+          const pill = document.createElement('div');
+          pill.className = state.darkBoard
+            ? 'px-7 sm:px-10 py-3.5 sm:py-5 rounded-2xl bg-slate-800 border-2 border-indigo-400/50 shadow-sm font-math font-bold text-2xl sm:text-4xl text-indigo-200'
+            : 'px-7 sm:px-10 py-3.5 sm:py-5 rounded-2xl bg-white border-2 border-indigo-200 shadow-sm font-math font-bold text-2xl sm:text-4xl text-indigo-900';
+          pill.textContent = choice;
+          choicesGrid.appendChild(pill);
+        });
+        wrapper.appendChild(choicesGrid);
+      }
+
+      // 2x2 Grid (for Which One Doesn't Belong)
+      if (slide.grid && slide.grid.length > 0) {
+        const gridEl = document.createElement('div');
+        gridEl.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full max-w-3xl mt-1';
+        slide.grid.forEach(item => {
+          const cell = document.createElement('div');
+          cell.className = state.darkBoard
+            ? 'relative bg-slate-800 border-2 border-slate-700 rounded-3xl p-6 sm:p-8 shadow-sm flex items-center justify-center'
+            : 'relative bg-white border-2 border-slate-300 rounded-3xl p-6 sm:p-8 shadow-sm flex items-center justify-center';
+          cell.innerHTML = `
+            <span class="absolute top-3.5 left-4 w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 font-bold text-sm flex items-center justify-center">
+              ${escapeHtml(item.label)}
+            </span>
+            <span class="font-math font-bold text-3xl sm:text-4xl md:text-5xl ${state.darkBoard ? 'text-white' : 'text-slate-900'}">
+              ${escapeHtml(item.expr)}
+            </span>
+          `;
+          gridEl.appendChild(cell);
+        });
+        wrapper.appendChild(gridEl);
+      }
+
+      // Subtext / Prompting Question
+      if (slide.subtext) {
+        const sub = document.createElement('p');
+        sub.className = `text-base sm:text-xl md:text-2xl ${state.darkBoard ? 'text-slate-300' : 'text-slate-500'} font-medium max-w-2xl leading-relaxed mt-1`;
+        sub.textContent = slide.subtext;
+        wrapper.appendChild(sub);
+      }
+
+      stage.appendChild(wrapper);
+
+      // Teacher Notes Panel Content
+      const notesPanel = document.getElementById('teacher-notes-panel');
+      if (state.showTeacherNotes) {
+        notesPanel.classList.remove('hidden');
+        document.getElementById('teacher-goal-text').textContent = `Goal: ${day.goal}`;
+        const list = document.getElementById('teacher-strategies-list');
+        list.innerHTML = '';
+        day.strategies.forEach(strat => {
+          const li = document.createElement('li');
+          li.textContent = strat;
+          list.appendChild(li);
+        });
+      } else {
+        notesPanel.classList.add('hidden');
+      }
+
+      // Progress Dots
+      const dotsContainer = document.getElementById('progress-dots');
+      dotsContainer.innerHTML = '';
+      day.slides.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = `Go to step ${idx + 1}`;
+        dot.onclick = () => {
+          state.activeSlideIndex = idx;
+          renderProjectorStage();
+        };
+        dot.className = idx === state.activeSlideIndex
+          ? 'w-7 h-2.5 rounded-full bg-indigo-600 transition-all cursor-pointer'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer';
+        dotsContainer.appendChild(dot);
+      });
+
+      // Prev / Next Buttons State
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const nextLabel = document.getElementById('next-btn-label');
+
+      prevBtn.disabled = state.activeSlideIndex === 0 && state.activeDayIndex === 0;
+
+      const isLastSlideOfDay = state.activeSlideIndex === day.slides.length - 1;
+      const week = getActiveWeek();
+      const isLastDayOfWeek = state.activeDayIndex === week.days.length - 1;
+
+      if (!isLastSlideOfDay) {
+        nextBtn.disabled = false;
+        nextLabel.textContent = 'Next Problem';
+      } else if (!isLastDayOfWeek) {
+        nextBtn.disabled = false;
+        nextLabel.textContent = `Next: Day ${week.days[state.activeDayIndex + 1].dayNumber}`;
+      } else {
+        nextBtn.disabled = true;
+        nextLabel.textContent = 'Week Complete';
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & INTERACTION HANDLERS
+    // =========================================================================
+    function selectWeek(weekId) {
+      state.activeWeekId = weekId;
+      state.activeDayIndex = 0;
+      state.activeSlideIndex = 0;
+      saveState();
+      renderAll();
+    }
+
+    function selectDay(dayIndex) {
+      state.activeDayIndex = dayIndex;
+      state.activeSlideIndex = 0;
+      renderAll();
+    }
+
+    function nextSlide() {
+      const week = getActiveWeek();
+      const day = getActiveDay();
+      if (state.activeSlideIndex < day.slides.length - 1) {
+        state.activeSlideIndex++;
+        renderProjectorStage();
+      } else if (state.activeDayIndex < week.days.length - 1) {
+        state.activeDayIndex++;
+        state.activeSlideIndex = 0;
+        renderAll();
+      }
+    }
+
+    function prevSlide() {
+      const week = getActiveWeek();
+      if (state.activeSlideIndex > 0) {
+        state.activeSlideIndex--;
+        renderProjectorStage();
+      } else if (state.activeDayIndex > 0) {
+        state.activeDayIndex--;
+        const prevDay = week.days[state.activeDayIndex];
+        state.activeSlideIndex = prevDay.slides.length - 1;
+        renderAll();
+      }
+    }
+
+    // Keyboard Arrow Support for Projector Clickers / Keyboards
+    document.addEventListener('keydown', (e) => {
+      // Ignore if typing inside an input/textarea/select
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    function toggleTeacherNotes() {
+      state.showTeacherNotes = !state.showTeacherNotes;
+      const btn = document.getElementById('notes-toggle-btn');
+      if (state.showTeacherNotes) {
+        btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        btn.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-400');
+      } else {
+        btn.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        btn.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-400');
+      }
+      renderProjectorStage();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleBoardTheme() {
+      state.darkBoard = !state.darkBoard;
+      const board = document.getElementById('projector-board');
+      const topBar = document.getElementById('projector-top-bar');
+      const bottomBar = document.getElementById('projector-bottom-bar');
+      const dayTitle = document.getElementById('day-title');
+      const moonIcon = document.getElementById('theme-moon-icon');
+      const sunIcon = document.getElementById('theme-sun-icon');
+
+      if (state.darkBoard) {
+        board.classList.remove('bg-canvas', 'border-slate-200/90');
+        board.classList.add('bg-slate-900', 'border-slate-700');
+        topBar.classList.remove('border-slate-200/60');
+        topBar.classList.add('border-slate-800');
+        bottomBar.classList.remove('bg-white', 'border-slate-200/80');
+        bottomBar.classList.add('bg-slate-950', 'border-slate-800');
+        dayTitle.classList.remove('text-slate-700');
+        dayTitle.classList.add('text-slate-200');
+        moonIcon.classList.add('hidden');
+        sunIcon.classList.remove('hidden');
+      } else {
+        board.classList.add('bg-canvas', 'border-slate-200/90');
+        board.classList.remove('bg-slate-900', 'border-slate-700');
+        topBar.classList.add('border-slate-200/60');
+        topBar.classList.remove('border-slate-800');
+        bottomBar.classList.add('bg-white', 'border-slate-200/80');
+        bottomBar.classList.remove('bg-slate-950', 'border-slate-800');
+        dayTitle.classList.add('text-slate-700');
+        dayTitle.classList.remove('text-slate-200');
+        moonIcon.classList.remove('hidden');
+        sunIcon.classList.add('hidden');
+      }
+      renderProjectorStage();
+    }
+
+    function resetDaySlides() {
+      state.activeSlideIndex = 0;
+      renderProjectorStage();
+    }
+
+    // =========================================================================
+    // 6. 10-MINUTE ROUTINE TIMER
+    // =========================================================================
+    function updateTimerUI() {
+      const mins = Math.floor(state.timerSeconds / 60);
+      const secs = state.timerSeconds % 60;
+      const display = document.getElementById('timer-display');
+      display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const phaseText = document.getElementById('routine-phase-text');
+      if (state.timerSeconds > 480) {
+        phaseText.textContent = 'Think (2m): Silent think time — Quiet thumb at chest';
+      } else if (state.timerSeconds > 360) {
+        phaseText.textContent = 'Share (2m): Share answers only — Record all ideas';
+      } else if (state.timerSeconds > 0) {
+        phaseText.textContent = 'Discuss (6m): Defend & compare — Explain your mental strategy';
+      } else {
+        phaseText.textContent = '10-Minute Number Talk Complete!';
+      }
+
+      if (state.timerSeconds <= 60 && state.timerSeconds > 0) {
+        display.classList.remove('text-emerald-400');
+        display.classList.add('text-amber-400');
+      } else if (state.timerSeconds === 0) {
+        display.classList.remove('text-emerald-400', 'text-amber-400');
+        display.classList.add('text-rose-400');
+      } else {
+        display.classList.add('text-emerald-400');
+        display.classList.remove('text-amber-400', 'text-rose-400');
+      }
+    }
+
+    function toggleTimer() {
+      const playIcon = document.getElementById('timer-play-icon');
+      const pauseIcon = document.getElementById('timer-pause-icon');
+
+      if (state.timerRunning) {
+        clearInterval(timerInterval);
+        state.timerRunning = false;
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+      } else {
+        if (state.timerSeconds === 0) state.timerSeconds = 600;
+        state.timerRunning = true;
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        timerInterval = setInterval(() => {
+          if (state.timerSeconds > 0) {
+            state.timerSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            state.timerRunning = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      state.timerRunning = false;
+      state.timerSeconds = 600;
+      document.getElementById('timer-play-icon').classList.remove('hidden');
+      document.getElementById('timer-pause-icon').classList.add('hidden');
+      updateTimerUI();
+    }
+
+    // =========================================================================
+    // 7. ADD LESSON / GENERATOR MODAL LOGIC
+    // =========================================================================
+    function openGeneratorModal() {
+      const nextWeekNum = state.weeks.length + 1;
+      state.selectedGeneratorPreset = null;
+      document.getElementById('gen-standard-input').value = '';
+      document.getElementById('gen-week-name').value = `Week ${nextWeekNum}: `;
+      document.getElementById('gen-custom-prompts').value = '';
+      document.getElementById('detected-skill-label').textContent = 'Type any standard above (or tap a preset below)';
+      setDayCount(5);
+
+      const modal = document.getElementById('generator-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('gen-standard-input').focus(), 50);
+    }
+
+    function closeGeneratorModal() {
+      const modal = document.getElementById('generator-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function onStandardInputChange() {
+      state.selectedGeneratorPreset = null;
+      const standardVal = document.getElementById('gen-standard-input').value;
+      const detectedKey = detectTemplateFromStandard(standardVal);
+      document.getElementById('detected-skill-label').textContent = standardVal.trim()
+        ? `${TEMPLATE_LABELS[detectedKey]} (Easy Warm-Up)`
+        : 'Type any standard above (or tap a preset below)';
+
+      const nextWeekNum = state.weeks.length + 1;
+      document.getElementById('gen-week-name').value = standardVal.trim()
+        ? `Week ${nextWeekNum}: ${standardVal.trim()}`
+        : `Week ${nextWeekNum}: `;
+    }
+
+    function applyQuickStandard(standardLabel, presetKey) {
+      state.selectedGeneratorPreset = presetKey;
+      document.getElementById('gen-standard-input').value = standardLabel;
+      document.getElementById('detected-skill-label').textContent = `${TEMPLATE_LABELS[presetKey]} (Easy Warm-Up)`;
+      const nextWeekNum = state.weeks.length + 1;
+      document.getElementById('gen-week-name').value = `Week ${nextWeekNum}: ${standardLabel}`;
+    }
+
+    function setDayCount(count) {
+      document.getElementById('gen-day-count').value = count;
+      document.querySelectorAll('.day-count-btn').forEach(btn => {
+        const btnDays = Number(btn.getAttribute('data-days'));
+        if (btnDays === count) {
+          btn.className = 'day-count-btn py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm transition cursor-pointer';
+        } else {
+          btn.className = 'day-count-btn py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm hover:border-indigo-400 transition cursor-pointer';
+        }
+      });
+    }
+
+    function handleGenerateWeek(e) {
+      e.preventDefault();
+      const weekName = document.getElementById('gen-week-name').value;
+      const standardText = document.getElementById('gen-standard-input').value;
+      const customPrompts = document.getElementById('gen-custom-prompts').value;
+      const dayCount = Number(document.getElementById('gen-day-count').value);
+      const complexity = document.querySelector('input[name="complexity"]:checked').value;
+
+      const newWeek = buildWeekFromGenerator({
+        weekName,
+        standardText,
+        presetKey: state.selectedGeneratorPreset,
+        customPrompts,
+        dayCount,
+        complexity
+      });
+
+      state.weeks.push(newWeek);
+      state.activeWeekId = newWeek.id;
+      state.activeDayIndex = 0;
+      state.activeSlideIndex = 0;
+
+      saveState();
+      closeGeneratorModal();
+      renderAll();
+      showToast(`Created "${newWeek.title}" (${dayCount} days)`);
+    }
+
+    // =========================================================================
+    // 8. EDIT / CUSTOMIZE & DELETE WEEK MODAL LOGIC
+    // =========================================================================
+    function openEditWeekModal() {
+      const week = getActiveWeek();
+      document.getElementById('edit-week-title').value = week.title;
+
+      const container = document.getElementById('edit-days-container');
+      container.innerHTML = '';
+
+      week.days.forEach((day, dIdx) => {
+        const dayBox = document.createElement('div');
+        dayBox.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5';
+
+        let slidesHtml = '';
+        day.slides.forEach((slide, sIdx) => {
+          slidesHtml += `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+              <input type="text" data-day="${dIdx}" data-slide="${sIdx}" data-field="prompt"
+                value="${escapeHtml(slide.prompt)}"
+                placeholder="Math expression or prompt"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-math text-sm font-semibold focus:border-indigo-500 outline-none" />
+              <input type="text" data-day="${dIdx}" data-slide="${sIdx}" data-field="subtext"
+                value="${escapeHtml(slide.subtext || '')}"
+                placeholder="Teacher hint / subtext"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-600 focus:border-indigo-500 outline-none" />
+            </div>
+          `;
+        });
+
+        dayBox.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Day ${day.dayNumber}</span>
+            <input type="text" data-day="${dIdx}" data-field="dayTitle"
+              value="${escapeHtml(day.title)}"
+              class="flex-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:border-indigo-500 outline-none" />
+          </div>
+          <div class="space-y-2 pt-1">
+            ${slidesHtml}
+          </div>
+        `;
+        container.appendChild(dayBox);
+      });
+
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedWeek() {
+      const week = getActiveWeek();
+      const newTitle = document.getElementById('edit-week-title').value.trim();
+      if (newTitle) week.title = newTitle;
+
+      const container = document.getElementById('edit-days-container');
+      container.querySelectorAll('input[data-field="dayTitle"]').forEach(input => {
+        const dIdx = Number(input.getAttribute('data-day'));
+        if (input.value.trim()) week.days[dIdx].title = input.value.trim();
+      });
+
+      container.querySelectorAll('input[data-field="prompt"]').forEach(input => {
+        const dIdx = Number(input.getAttribute('data-day'));
+        const sIdx = Number(input.getAttribute('data-slide'));
+        if (input.value.trim()) week.days[dIdx].slides[sIdx].prompt = input.value.trim();
+      });
+
+      container.querySelectorAll('input[data-field="subtext"]').forEach(input => {
+        const dIdx = Number(input.getAttribute('data-day'));
+        const sIdx = Number(input.getAttribute('data-slide'));
+        week.days[dIdx].slides[sIdx].subtext = input.value.trim();
+      });
+
+      saveState();
+      closeEditModal();
+      renderAll();
+      showToast('Lesson changes saved!');
+    }
+
+    function requestDeleteCurrentWeek(fromEditModal = false) {
+      if (fromEditModal) closeEditModal();
+      const currentWeek = getActiveWeek();
+      document.getElementById('delete-target-name').textContent = `"${currentWeek.title}"`;
+
+      const lastWeekNote = document.getElementById('delete-last-week-note');
+      if (state.weeks.length <= 1) {
+        lastWeekNote.classList.remove('hidden');
+      } else {
+        lastWeekNote.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('delete-confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteConfirmModal() {
+      const modal = document.getElementById('delete-confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteCurrentWeek() {
+      const deletedTitle = getActiveWeek().title;
+      state.weeks = state.weeks.filter(w => w.id !== state.activeWeekId);
+      closeDeleteConfirmModal();
+
+      if (state.weeks.length === 0) {
+        // Create a temporary blank placeholder so the projector never crashes, then immediately prompt for a new standard
+        const fallbackWeek = buildWeekFromGenerator({
+          weekName: 'Week 1: Mental Math Warm-Up',
+          standardText: 'Dividing Decimals',
+          presetKey: 'dividing-decimals-intro',
+          customPrompts: '',
+          dayCount: 5,
+          complexity: 'standard'
+        });
+        state.weeks = [fallbackWeek];
+        state.activeWeekId = fallbackWeek.id;
+        state.activeDayIndex = 0;
+        state.activeSlideIndex = 0;
+        saveState();
+        renderAll();
+        openGeneratorModal();
+        showToast(`Deleted "${deletedTitle}" — Enter your new standard!`);
+        return;
+      }
+
+      state.activeWeekId = state.weeks[0].id;
+      state.activeDayIndex = 0;
+      state.activeSlideIndex = 0;
+      saveState();
+      renderAll();
+      showToast(`Deleted "${deletedTitle}"`);
+    }
+
+    function closeGeneratorModal() {
+      const modal = document.getElementById('generator-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function syncTopicInput() {
+      const preset = document.getElementById('gen-topic-preset');
+      const nextWeekNum = state.weeks.length + 1;
+      const label = preset.options[preset.selectedIndex].text.split(' (')[0];
+      if (preset.value !== 'custom') {
+        document.getElementById('gen-week-name').value = `Week ${nextWeekNum}: ${label}`;
+      } else {
+        document.getElementById('gen-week-name').value = `Week ${nextWeekNum}: `;
+        document.getElementById('gen-custom-topic').focus();
+      }
+    }
+
+    function setDayCount(count) {
+      document.getElementById('gen-day-count').value = count;
+      document.querySelectorAll('.day-count-btn').forEach(btn => {
+        const btnDays = Number(btn.getAttribute('data-days'));
+        if (btnDays === count) {
+          btn.className = 'day-count-btn py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm transition cursor-pointer';
+        } else {
+          btn.className = 'day-count-btn py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm hover:border-indigo-400 transition cursor-pointer';
+        }
+      });
+    }
+
+    function handleGenerateWeek(e) {
+      e.preventDefault();
+      const weekName = document.getElementById('gen-week-name').value;
+      const presetKey = document.getElementById('gen-topic-preset').value;
+      const customTopic = document.getElementById('gen-custom-topic').value;
+      const dayCount = Number(document.getElementById('gen-day-count').value);
+      const complexity = document.querySelector('input[name="complexity"]:checked').value;
+
+      const newWeek = buildWeekFromGenerator({
+        weekName,
+        presetKey,
+        customTopic,
+        dayCount,
+        complexity
+      });
+
+      state.weeks.push(newWeek);
+      state.activeWeekId = newWeek.id;
+      state.activeDayIndex = 0;
+      state.activeSlideIndex = 0;
+
+      saveState();
+      closeGeneratorModal();
+      renderAll();
+      showToast(`Created "${newWeek.title}" (${dayCount} days)`);
+    }
+
+    // =========================================================================
+    // 8. EDIT / CUSTOMIZE WEEK MODAL LOGIC
+    // =========================================================================
+    function openEditWeekModal() {
+      const week = getActiveWeek();
+      document.getElementById('edit-week-title').value = week.title;
+
+      const deleteBtn = document.getElementById('delete-week-btn');
+      deleteBtn.style.display = state.weeks.length > 1 ? 'inline-block' : 'none';
+
+      const container = document.getElementById('edit-days-container');
+      container.innerHTML = '';
+
+      week.days.forEach((day, dIdx) => {
+        const dayBox = document.createElement('div');
+        dayBox.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5';
+
+        let slidesHtml = '';
+        day.slides.forEach((slide, sIdx) => {
+          slidesHtml += `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+              <input type="text" data-day="${dIdx}" data-slide="${sIdx}" data-field="prompt"
+                value="${escapeHtml(slide.prompt)}"
+                placeholder="Math expression or prompt"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-math text-sm font-semibold focus:border-indigo-500 outline-none" />
+              <input type="text" data-day="${dIdx}" data-slide="${sIdx}" data-field="subtext"
+                value="${escapeHtml(slide.subtext || '')}"
+                placeholder="Teacher hint / subtext"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-600 focus:border-indigo-500 outline-none" />
+            </div>
+          `;
+        });
+
+        dayBox.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Day ${day.dayNumber}</span>
+            <input type="text" data-day="${dIdx}" data-field="dayTitle"
+              value="${escapeHtml(day.title)}"
+              class="flex-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:border-indigo-500 outline-none" />
+          </div>
+          <div class="space-y-2 pt-1">
+            ${slidesHtml}
+          </div>
+        `;
+        container.appendChild(dayBox);
+      });
+
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedWeek() {
+      const week = getActiveWeek();
+      const newTitle = document.getElementById('edit-week-title').value.trim();
+      if (newTitle) week.title = newTitle;
+
+      const container = document.getElementById('edit-days-container');
+      container.querySelectorAll('input[data-field="dayTitle"]').forEach(input => {
+        const dIdx = Number(input.getAttribute('data-day'));
+        if (input.value.trim()) week.days[dIdx].title = input.value.trim();
+      });
+
+      container.querySelectorAll('input[data-field="prompt"]').forEach(input => {
+        const dIdx = Number(input.getAttribute('data-day'));
+        const sIdx = Number(input.getAttribute('data-slide'));
+        if (input.value.trim()) week.days[dIdx].slides[sIdx].prompt = input.value.trim();
+      });
+
+      container.querySelectorAll('input[data-field="subtext"]').forEach(input => {
+        const dIdx = Number(input.getAttribute('data-day'));
+        const sIdx = Number(input.getAttribute('data-slide'));
+        week.days[dIdx].slides[sIdx].subtext = input.value.trim();
+      });
+
+      saveState();
+      closeEditModal();
+      renderAll();
+      showToast('Lesson changes saved!');
+    }
+
+    function deleteCurrentWeek() {
+      if (state.weeks.length <= 1) return;
+      const deletedTitle = getActiveWeek().title;
+      state.weeks = state.weeks.filter(w => w.id !== state.activeWeekId);
+      state.activeWeekId = state.weeks[0].id;
+      state.activeDayIndex = 0;
+      state.activeSlideIndex = 0;
+      saveState();
+      closeEditModal();
+      renderAll();
+      showToast(`Removed "${deletedTitle}"`);
+    }
+
+    // =========================================================================
+    // 9. UTILITIES & INITIALIZATION
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateTimerUI();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
